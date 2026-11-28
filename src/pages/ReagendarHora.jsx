@@ -37,7 +37,7 @@ function ReagendarHora() {
                     throw new Error(datos.mensaje || "No se pudieron cargar las reservas.")
                 }
 
-                setReservas(datos.horasMedicas || [])
+                setReservas((datos.horasMedicas || []).filter((reserva) => reserva.estado !== "Cancelada"))
 
             } catch (error) {
                 setMensaje(error.message)
