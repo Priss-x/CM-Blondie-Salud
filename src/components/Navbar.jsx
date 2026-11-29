@@ -12,11 +12,13 @@ function Navbar({ nombreClinica = "Blondie-Salud" }) {
 
     useEffect(() => {setRol(localStorage.getItem("rol_usuario"))}, [location])
 
-    function cerrarSesion() {localStorage.removeItem("rol_usuario") 
-        localStorage.removeItem("paciente_actual")
-        setRol(null)
-        navigate("/")
-    }
+    function cerrarSesion() {
+    localStorage.removeItem("rol_usuario")
+    localStorage.removeItem("paciente_actual")
+    sessionStorage.removeItem("token")
+    setRol(null)
+    navigate("/")
+}
 
     return (
         <nav className="navbar navbar-expand-lg navbar-dark navbar-blondie">
