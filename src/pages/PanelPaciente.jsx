@@ -73,7 +73,13 @@ function Paciente() {
             setErrorReservas(error.message)
         }
     }
-    if (rolUsuario !== "paciente" || !token || !runPaciente) {return <Navigate to="/inicio-sesion" replace/>}
+    if (!token || !rolUsuario) {return <Navigate to="/inicio-sesion" replace />}
+
+    if (rolUsuario === "admin") {return <Navigate to="/admin" replace />}
+
+    if (rolUsuario === "recepcionista") {return <Navigate to="/recepcionista" replace />}
+
+    if (rolUsuario !== "paciente" || !runPaciente) {return <Navigate to="/inicio-sesion" replace />}
 
     if (cargando) {
         return (<main className="container mt-5"> <p>Cargando tu perfil...</p></main>)}

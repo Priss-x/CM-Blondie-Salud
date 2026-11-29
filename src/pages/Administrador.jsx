@@ -15,6 +15,7 @@ function Administrador() {
     const [cargando, setCargando] = useState(false)
 
     const rolUsuario = localStorage.getItem("rol_usuario")
+    const token = sessionStorage.getItem("token")
 
     const medicos = [
         "Dr. Leorio Paladiknight",
@@ -25,9 +26,28 @@ function Administrador() {
         "Dra. Rita Levi-Montalcini"
     ]
 
-    const citas = JSON.parse(localStorage.getItem("horas_agendadas")) || []
-    const muestras = JSON.parse(localStorage.getItem("examenes_agendados")) || []
+    const [citas, setCitas] = useState([])
+    const [muestras, setMuestras] = useState([])
+    async function cargarReservas() {
+        setCargando(true)
+        setMensaje("")
 
+        try {
+            const respuesta = await fetch("http://localhost:3000/api/agendamientos/reservas",
+                { headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` } })
+
+            if (!respuesta.ok) { throw new Error("Error al obtener reservas") }
+            const datos = await respuesta.json()
+
+            setCitas(datos.horasMedicas || [])
+            setMuestras(datos.examenes || [])
+
+        } catch (error) {
+            setMensaje("No se pudieron cargar las reservas.")
+        } finally {
+            setCargando(false)
+        }
+    }
     async function cargarPacientes() {
         setCargando(true)
         try {
@@ -35,27 +55,31 @@ function Administrador() {
             setPacientes(datos)
             return true
 
-        } catch (error) {setMensaje("No se pudieron cargar los pacientes.")
+        } catch (error) {
+            setMensaje("No se pudieron cargar los pacientes.")
             return false
 
-        } finally {setCargando(false)}
+        } finally { setCargando(false) }
     }
 
-    function editarPaciente(paciente) {setPacienteEditando({ ...paciente })
+    function editarPaciente(paciente) {
+        setPacienteEditando({ ...paciente })
         setMensaje("")
     }
 
     async function guardarCambios(evento) {
         evento.preventDefault()
         if (!pacienteEditando.nombre.trim() || !pacienteEditando.apellidos.trim() || !pacienteEditando.email.trim()
-        ) {setMensaje("Complete todos los campos.")
+        ) {
+            setMensaje("Complete todos los campos.")
             return
         }
 
         const email = pacienteEditando.email.trim().toLowerCase()
         const correoExiste = pacientes.some((p) => p.email === email && p.run !== pacienteEditando.run)
 
-        if (correoExiste) {setMensaje("El correo ya pertenece a otro paciente.")
+        if (correoExiste) {
+            setMensaje("El correo ya pertenece a otro paciente.")
             return
         }
 
@@ -91,7 +115,7 @@ function Administrador() {
 
     async function borrarPaciente(run) {
         const confirmar = window.confirm("¿Estás seguro de que deseas eliminar este paciente?")
-        if (!confirmar) {return}
+        if (!confirmar) { return }
         setCargando(true)
 
         try {
@@ -105,14 +129,17 @@ function Administrador() {
                 setMensaje("No se pudo eliminar el paciente.")
             }
 
-        } catch (error) {setMensaje("Error al conectar con el servidor.")
+        } catch (error) {
+            setMensaje("Error al conectar con el servidor.")
 
-        } finally {setCargando(false)}
+        } finally { setCargando(false) }
     }
 
-    if (rolUsuario !== "admin") {
-        return <Navigate to="/" replace />
-    }
+    if (!token || !rolUsuario) { return <Navigate to="/inicio-sesion" replace /> }
+    if (rolUsuario === "paciente") { return <Navigate to="/paciente" replace /> }
+    if (rolUsuario === "recepcionista") { return <Navigate to="/recepcionista" replace /> }
+    if (rolUsuario !== "admin") { return <Navigate to="/" replace /> }
+
 
     return (
         <main className="container mt-5 mb-5">
@@ -133,7 +160,7 @@ function Administrador() {
                             <div className="card-body text-center">
                                 <h3>Pacientes</h3>
                                 <p>Revisa los pacientes registrados
-                                   en el centro médico.
+                                    en el centro médico.
                                 </p>
 
                                 <button
@@ -162,9 +189,11 @@ function Administrador() {
 
                                 <button
                                     className="btn btn-blondie"
-                                    onClick={() => setSeccion("citas")}
-                                >
-                                    Ver citas
+                                    onClick={() => {
+                                        setSeccion("citas")
+                                        cargarReservas()
+                                    }}
+                                > Ver citas
                                 </button>
                             </div>
                         </div>
@@ -200,9 +229,11 @@ function Administrador() {
 
                                 <button
                                     className="btn btn-blondie"
-                                    onClick={() => setSeccion("laboratorio")}
-                                >
-                                    Ver reservas
+                                    onClick={() => {
+                                        setSeccion("laboratorio")
+                                        cargarReservas()
+                                    }}
+                                > Ver reservas
                                 </button>
                             </div>
                         </div>
@@ -378,20 +409,26 @@ function Administrador() {
                                             <table className="table table-striped">
                                                 <thead>
                                                     <tr>
-                                                        <th>Paciente</th>
+                                                        <th> N° Orden </th>
+                                                        <th>RUN</th>
+                                                        <th>Especialidad</th>
                                                         <th>Médico</th>
                                                         <th>Fecha</th>
                                                         <th>Hora</th>
+                                                        <th>Estado</th>
                                                     </tr>
                                                 </thead>
 
                                                 <tbody>
-                                                    {citas.map((cita, indice) => (
-                                                        <tr key={indice}>
-                                                            <td>{cita.nombre}</td>
+                                                    {citas.map((cita) => (
+                                                        <tr key={cita.numeroOrden}>
+                                                            <td>{cita.numeroOrden}</td>
+                                                            <td>{cita.run}</td>
+                                                            <td>{cita.especialidad}</td>
                                                             <td>{cita.medico}</td>
                                                             <td>{cita.fecha}</td>
                                                             <td>{cita.hora}</td>
+                                                            <td>{cita.estado}</td>
                                                         </tr>
                                                     ))}
                                                 </tbody>
@@ -427,8 +464,9 @@ function Administrador() {
                                             <table className="table table-striped">
                                                 <thead>
                                                     <tr>
+                                                        <th>N° Orden</th>
                                                         <th>RUN</th>
-                                                        <th>Paciente</th>
+                                                        <th>Examen</th>
                                                         <th>Fecha</th>
                                                         <th>Hora</th>
                                                         <th>Estado</th>
@@ -436,15 +474,14 @@ function Administrador() {
                                                 </thead>
 
                                                 <tbody>
-                                                    {muestras.map((muestra, indice) => (
-                                                        <tr key={indice}>
+                                                    {muestras.map((muestra) => (
+                                                        <tr key={muestra.numeroOrden}>
+                                                            <td>{muestra.numeroOrden}</td>
                                                             <td>{muestra.run}</td>
-                                                            <td>{muestra.nombre}</td>
+                                                            <td>{muestra.examen}</td>
                                                             <td>{muestra.fecha}</td>
                                                             <td>{muestra.hora}</td>
-                                                            <td>
-                                                                {muestra.estado || "Agendado"}
-                                                            </td>
+                                                            <td>{muestra.estado}</td>
                                                         </tr>
                                                     ))}
                                                 </tbody>
@@ -461,16 +498,15 @@ function Administrador() {
 
             <section className="mt-5">
                 <h2 className="mb-4">Gestión administrativa</h2>
+
                 <div className="card shadow-sm">
                     <div className="card-body">
-                        <p> Desde este panel puedes acceder a las principales
-                            funciones administrativas del centro médico.</p>
+                        <p> Desde este panel puedes gestionar los pacientes, consultar las citas médicas y revisar las reservas
+                            de laboratorio del centro médico.
+                        </p>
 
                         <div className="d-flex flex-wrap gap-3">
-                            <Link to="/agendar-hora" className="btn btn-blondie">Agendar hora</Link>
-                            <Link to="/reagendar-hora" className="btn btn-blondie">Reagendar hora</Link>
-                            <Link to="/agendar-examen" className="btn btn-blondie">Agendar toma de muestras</Link>
-                            <Link to="/" className="btn btn-outline-dark">Volver al inicio</Link>
+                            <Link to="/" className="btn btn-outline-dark"> Volver al inicio </Link>
                         </div>
                     </div>
                 </div>
