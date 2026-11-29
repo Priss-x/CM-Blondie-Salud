@@ -15,6 +15,7 @@ function Administrador() {
     const [cargando, setCargando] = useState(false)
 
     const rolUsuario = localStorage.getItem("rol_usuario")
+    const token = sessionStorage.getItem("token")
 
     const medicos = [
         "Dr. Leorio Paladiknight",
@@ -25,9 +26,27 @@ function Administrador() {
         "Dra. Rita Levi-Montalcini"
     ]
 
-    const citas = JSON.parse(localStorage.getItem("horas_agendadas")) || []
-    const muestras = JSON.parse(localStorage.getItem("examenes_agendados")) || []
+    const [citas, setCitas] = useState([])
+    const [muestras, setMuestras] = useState([])
+    async function cargarReservas() {
+    setCargando(true)
+    setMensaje("")
 
+    try {
+        const respuesta = await fetch("http://localhost:3000/api/agendamientos/reservas",
+            {headers: {Authorization: `Bearer ${sessionStorage.getItem("token")}`}})
+
+        if (!respuesta.ok) {throw new Error("Error al obtener reservas")}
+        const datos = await respuesta.json()
+
+        setCitas(datos.horasMedicas || [])
+        setMuestras(datos.examenes || [])
+
+    } catch (error) {setMensaje("No se pudieron cargar las reservas.")
+    } finally {
+        setCargando(false)
+    }
+}
     async function cargarPacientes() {
         setCargando(true)
         try {
@@ -110,9 +129,11 @@ function Administrador() {
         } finally {setCargando(false)}
     }
 
-    if (rolUsuario !== "admin") {
-        return <Navigate to="/" replace />
-    }
+    if (!token || !rolUsuario) {return <Navigate to="/inicio-sesion" replace />}
+    if (rolUsuario === "paciente") {return <Navigate to="/paciente" replace />}
+    if (rolUsuario === "recepcionista") {return <Navigate to="/recepcionista" replace />}
+    if (rolUsuario !== "admin") {return <Navigate to="/" replace />}
+
 
     return (
         <main className="container mt-5 mb-5">
@@ -162,9 +183,9 @@ function Administrador() {
 
                                 <button
                                     className="btn btn-blondie"
-                                    onClick={() => setSeccion("citas")}
-                                >
-                                    Ver citas
+                                    onClick={() => {setSeccion("citas") 
+                                                    cargarReservas()}}
+                                > Ver citas
                                 </button>
                             </div>
                         </div>
@@ -200,9 +221,9 @@ function Administrador() {
 
                                 <button
                                     className="btn btn-blondie"
-                                    onClick={() => setSeccion("laboratorio")}
-                                >
-                                    Ver reservas
+                                    onClick={() => {setSeccion("laboratorio") 
+                                        cargarReservas()}}
+                                > Ver reservas
                                 </button>
                             </div>
                         </div>
